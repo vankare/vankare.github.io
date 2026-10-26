@@ -1,14 +1,13 @@
 +++
 date = 2026-10-13
 title = "仿照Nginx设计自己的负载均衡策略"
-description = ""
+description = "本文分析Nginx 0.1.0版本的负载均衡机制，核心为轮询+失败惩罚策略：通过ngx_event_connect_peer函数遍历上游服务器，结合错误次数与超时时间判断可用性，实现简单高效的负载分发。基于此，作者设计了自定义负载均衡器，采用最低负载优先策略，结合失败次数与冷却时间动态调整机器状态，支持可扩展的负载监控与并发控制，兼顾灵活性与可靠性。"
 slug = ""
 authors = []
 tags = ["Nginx", "负载均衡", "反向代理"]
 series = ["Linux网络编程"]
 featuredImage = "assets/cover.png"
 toc = true
-draft = true
 +++
 
 ## 1 宏观理解

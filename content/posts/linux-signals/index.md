@@ -91,7 +91,7 @@ kill命令最灵活，可以发送任意号信号给任意进程。
 | 快捷键 | 信号 | 行为 |
 |:---:|:---:|:---:|
 | <kbd>Ctrl</kbd> + <kbd>c</kbd> | SIGINT(2) | Term(退出进程) |
-| <kbd>Ctrl</kbd> + <kbd>\</kbd> | SIGQUIT(3) | Core(退出并产生core dump) |
+| <kbd>Ctrl</kbd> + <kbd>\\</kbd> | SIGQUIT(3) | Core(退出并产生core dump) |
 | <kbd>Ctrl</kbd> + <kbd>z</kbd> | SIGSTOP(19) | Stop(暂停进程) |
 
 
@@ -215,14 +215,14 @@ unsigned int alarm(unsigned int seconds);
 
 - 上一个闹钟超时剩余的时间。若没有上一个闹钟则返回0。
 
-常见误区：在循环中设置闹钟，可能反复重置超时时间，永远不出发闹钟。
+常见误区：在循环中设置闹钟，可能反复重置超时时间，永远触发发闹钟。
 
 ### 2.6、常用信号汇总
 
 | 信号名 | 编号 | 默认动作 | 说明 |
 |:---:|:---:|:---:|:---:|
 | SIGINT | 2 | Term | <kbd>Ctrl </kbd> + <kbd>c</kbd> |
-| SIGQUIT | 3 | Core | <kbd>Ctrl </kbd> + <kbd>\</kbd> |
+| SIGQUIT | 3 | Core | <kbd>Ctrl </kbd> + <kbd>\\</kbd> |
 | SIGABRT | 6 | Core | abort() |
 | SIGFPE | 8 | Core | 除零/浮点异常 |
 | SIGKILL | 9 | Term | 强制终止 |
