@@ -32,7 +32,12 @@ theme = 'hugo-coder'
 [[menus.main]]
   name = "Tags"
   pageRef = "tags"
-  weight = 10 
+  weight = 10
+
+[[menus.main]]
+  name = "Search"
+  pageRef = "search"
+  weight = 15
 
 [[menus.main]]
   name = "Posts"

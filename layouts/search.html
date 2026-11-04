@@ -1,0 +1,233 @@
+{{ define "title" }}{{ .Title }} · {{ .Site.Title }}{{ end }}
+{{ define "content" }}
+<section class="container list search-page">
+  <header>
+    <h1 class="title">
+      <span class="title-link">{{ .Title }}</span>
+    </h1>
+  </header>
+
+  {{ .Content }}
+
+  <div class="search-box">
+    <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+    <input id="search-input" class="search-input" type="search" placeholder="搜索标题、标签或正文…"
+      autocomplete="off" spellcheck="false" aria-label="搜索文章">
+    <button id="search-clear" class="search-clear" type="button" aria-label="清空搜索" hidden>&times;</button>
+  </div>
+
+  <p class="search-status" id="search-status" role="status">
+    共 {{ len (where site.RegularPages "Section" "posts") }} 篇文章，输入关键词即可搜索<span class="search-kbd-tip">（按 <kbd>/</kbd> 快速聚焦）</span>
+  </p>
+
+  <div id="search-results" class="search-results" aria-live="polite"></div>
+
+  <noscript>
+    <p class="search-status">搜索功能需要启用 JavaScript。</p>
+  </noscript>
+</section>
+
+<script>
+  (function () {
+    var INDEX_URL = "{{ "search/index.json" | relURL }}";
+    var TOTAL = {{ len (where site.RegularPages "Section" "posts") }};
+
+    var input = document.getElementById("search-input");
+    var clearBtn = document.getElementById("search-clear");
+    var statusEl = document.getElementById("search-status");
+    var resultsEl = document.getElementById("search-results");
+
+    var posts = null;
+    var timer = null;
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+
+    function highlight(raw, terms) {
+      if (!raw) return "";
+      var lower = raw.toLowerCase();
+      var ranges = [];
+      terms.forEach(function (t) {
+        if (!t) return;
+        var i = 0;
+        while ((i = lower.indexOf(t, i)) !== -1) {
+          ranges.push([i, i + t.length]);
+          i += t.length;
+        }
+      });
+      if (!ranges.length) return escapeHtml(raw);
+      ranges.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+
+      var merged = [];
+      ranges.forEach(function (r) {
+        var last = merged[merged.length - 1];
+        if (last && r[0] <= last[1]) {
+          last[1] = Math.max(last[1], r[1]);
+        } else {
+          merged.push([r[0], r[1]]);
+        }
+      });
+
+      var out = "";
+      var pos = 0;
+      merged.forEach(function (r) {
+        out += escapeHtml(raw.slice(pos, r[0]));
+        out += "<mark>" + escapeHtml(raw.slice(r[0], r[1])) + "</mark>";
+        pos = r[1];
+      });
+      return out + escapeHtml(raw.slice(pos));
+    }
+
+    function makeSnippet(content, terms) {
+      var lower = content.toLowerCase();
+      var idx = -1;
+      terms.forEach(function (t) {
+        if (!t) return;
+        var i = lower.indexOf(t);
+        if (i !== -1 && (idx === -1 || i < idx)) idx = i;
+      });
+      if (idx === -1) return escapeHtml(content.slice(0, 160)) + (content.length > 160 ? "…" : "");
+
+      var start = Math.max(0, idx - 50);
+      var end = Math.min(content.length, idx + 150);
+      var text = content.slice(start, end);
+      return (start > 0 ? "…" : "") + highlight(text, terms) + (end < content.length ? "…" : "");
+    }
+
+    function getTerms(q) {
+      return q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    }
+
+    function runSearch() {
+      var query = input.value;
+      var terms = getTerms(query);
+      clearBtn.hidden = query.length === 0;
+
+      if (!posts) {
+        if (terms.length) statusEl.textContent = "正在加载索引…";
+        return;
+      }
+      if (!terms.length) {
+        statusEl.innerHTML = "共 " + TOTAL + ' 篇文章，输入关键词即可搜索<span class="search-kbd-tip">（按 <kbd>/</kbd> 快速聚焦）</span>';
+        resultsEl.innerHTML = "";
+        return;
+      }
+
+      var full = query.trim().toLowerCase();
+      var found = [];
+
+      posts.forEach(function (p) {
+        var title = (p.title || "").toLowerCase();
+        var tags = (p.tags || []).join(" ").toLowerCase();
+        var categories = (p.categories || []).join(" ").toLowerCase();
+        var series = (p.series || []).join(" ").toLowerCase();
+        var description = (p.description || "").toLowerCase();
+        var content = (p.content || "").toLowerCase();
+        var haystack = title + "\n" + tags + "\n" + categories + "\n" + series + "\n" + description + "\n" + content;
+
+        var allMatch = terms.every(function (t) { return haystack.indexOf(t) !== -1; });
+        if (!allMatch) return;
+
+        var score = 0;
+        if (title === full) score += 200;
+        else if (title.indexOf(full) !== -1) score += 100;
+
+        terms.forEach(function (t) {
+          if (title.indexOf(t) !== -1) score += 30;
+          if (tags.indexOf(t) !== -1) score += 15;
+          if (series.indexOf(t) !== -1) score += 10;
+          if (description.indexOf(t) !== -1) score += 8;
+          var pos = content.indexOf(t);
+          if (pos !== -1) score += Math.max(0, 10 - pos / 500);
+        });
+
+        found.push({ post: p, score: score });
+      });
+
+      found.sort(function (a, b) {
+        return b.score - a.score || String(b.post.date).localeCompare(String(a.post.date));
+      });
+
+      if (!found.length) {
+        statusEl.innerHTML = '没有找到与 <strong>“' + escapeHtml(query.trim()) + '”</strong> 匹配的文章';
+        resultsEl.innerHTML = "";
+        return;
+      }
+
+      statusEl.innerHTML = "找到 <strong>" + found.length + "</strong> 篇相关文章";
+      resultsEl.innerHTML = found.map(function (item) {
+        var p = item.post;
+        var meta = [p.date];
+        if (p.tags && p.tags.length) meta.push(p.tags.join(" / "));
+        return '<article class="search-result">' +
+          '<h2 class="search-result-title"><a href="' + escapeHtml(p.permalink) + '">' + highlight(p.title, terms) + "</a></h2>" +
+          '<div class="search-result-meta">' + escapeHtml(meta.join(" · ")) + "</div>" +
+          '<p class="search-result-snippet">' + makeSnippet(p.content || p.description || "", terms) + "</p>" +
+          "</article>";
+      }).join("");
+    }
+
+    function scheduleSearch() {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        runSearch();
+        var q = input.value.trim();
+        var url = location.pathname;
+        if (q) url += "?q=" + encodeURIComponent(q);
+        history.replaceState(null, "", url);
+      }, 120);
+    }
+
+    input.addEventListener("input", scheduleSearch);
+
+    clearBtn.addEventListener("click", function () {
+      input.value = "";
+      input.focus();
+      runSearch();
+      history.replaceState(null, "", location.pathname);
+    });
+
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        if (input.value) {
+          input.value = "";
+          runSearch();
+          history.replaceState(null, "", location.pathname);
+        } else {
+          input.blur();
+        }
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      var el = e.target;
+      var typing = el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+      if ((e.key === "/" && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+        e.preventDefault();
+        input.focus();
+        input.select();
+      }
+    });
+
+    var initial = new URLSearchParams(location.search).get("q") || "";
+    if (initial) input.value = initial;
+    runSearch();
+
+    fetch(INDEX_URL)
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        posts = data;
+        runSearch();
+      })
+      .catch(function (err) {
+        statusEl.textContent = "搜索索引加载失败：" + err.message;
+      });
+  })();
+</script>
+{{ end }}

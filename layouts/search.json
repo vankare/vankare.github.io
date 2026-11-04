@@ -1,0 +1,16 @@
+{{- $posts := where site.RegularPages "Section" "posts" -}}
+{{- $linkText := i18n "link_to_heading" | default "Link to heading" -}}
+{{- $data := slice -}}
+{{- range $posts -}}
+  {{- $data = $data | append (dict
+    "title" (.Title | htmlUnescape)
+    "permalink" .RelPermalink
+    "date" (.Date.Format "2006-01-02")
+    "description" ((.Description | default "") | htmlUnescape)
+    "tags" (.Params.tags | default slice)
+    "categories" (.Params.categories | default slice)
+    "series" (.Params.series | default slice)
+    "content" (htmlUnescape (replace (.Plain | default "") $linkText " "))
+  ) -}}
+{{- end -}}
+{{- $data | jsonify -}}
