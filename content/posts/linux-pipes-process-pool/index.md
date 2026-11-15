@@ -47,10 +47,10 @@ A：本文会涉及匿名管道和有名管道，后续会发其他通信方式�
 
 如图是一个进程管理文件的数据结构：
 
-<img src="./assets/08_1.png" alt="files" style="max-width:500px; box-sizing:content-box;" />
-
-在每一个文件对象中，都有一个指向缓冲区的对象。
-
+<img src="./assets/08_1.png" alt="files"  style="max-width:500px; box-sizing:content-box;" />
+   
+在每一个文件对象中，都有一个指向缓冲区的对象。 
+ 
 <img src="./assets/08_2.png" alt="file" style="max-width:200px; box-sizing:content-box;" />
 
 当父进程fork出子进程，task_struct，structfiles、struct file都会拷贝给子进程。但是inode、ops、缓冲区等是不会拷贝的，相当于这些都是共享的。

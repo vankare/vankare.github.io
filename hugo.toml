@@ -52,9 +52,12 @@ theme = 'hugo-coder'
 [markup]
   [markup.tableOfContents]
     startLevel = 2
-    endLevel = 5   
+    endLevel = 5
     ordered = false
-  
+
+  [markup.goldmark.renderer]
+    unsafe = true
+
 [params.entry]
   toc = true
   tocOpen = true  
