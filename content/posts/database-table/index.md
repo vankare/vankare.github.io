@@ -32,7 +32,7 @@ msyql是一个网络服务，也需要IP、Port等，客户端、服务端配置
 
 特别是一些特殊的查询操作，如：查询以 `99` 开头的IP地址。
 ## 1.3 三层结构
-![mysqld三层结构](https://i-blog.csdnimg.cn/direct/a6151bb86d06470f9f39668f38dd55c6.png)
+![mysqld三层结构](assets/1.png)
 站在网络服务的角度看：
 
 - 应用层：客户端。
