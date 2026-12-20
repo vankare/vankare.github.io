@@ -1,6 +1,6 @@
 +++
 date = 2026-12-18
-title = "tcmalloc为什么选用基数树的"
+title = "tcmalloc为什么选用基数树"
 description = "本文章参考tcmalloc"
 slug = ""
 authors = []
